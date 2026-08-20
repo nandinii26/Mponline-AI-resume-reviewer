@@ -23,10 +23,23 @@ easy-to-understand feedback so they can improve their chances of getting hired.
 
 ## 🛠️ Tech Stack
 
-- **Frontend:** TBD
-- **Backend:** TBD
-- **Database:** PostgreSQL / MySQL
-- **File Storage:** Local server folder or cloud bucket
+**Frontend**
+- React.js
+- Tailwind CSS
+- Axios
+
+**Backend / API**
+- Python (FastAPI)
+- JWT (authentication & role-based access)
+
+**Database**
+- PostgreSQL
+- SQLAlchemy (ORM)
+
+**Resume Parsing**
+- PyMuPDF / pdfplumber (PDF text extraction)
+- python-docx (DOCX text extraction)
+- spaCy / NLTK (skill & entity extraction)
 
 ## 📄 Project Documents
 
