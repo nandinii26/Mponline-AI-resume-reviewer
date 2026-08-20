@@ -36,11 +36,6 @@ easy-to-understand feedback so they can improve their chances of getting hired.
 - PostgreSQL
 - SQLAlchemy (ORM)
 
-**Resume Parsing**
-- PyMuPDF / pdfplumber (PDF text extraction)
-- python-docx (DOCX text extraction)
-- spaCy / NLTK (skill & entity extraction)
-
 ## 📄 Project Documents
 
 - `requirement analysis Group 7.docx` — Business requirements, user stories, acceptance criteria
