@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResuScore AI — Intelligent Resume Reviewer & Job Matcher</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- jsPDF CDN for client-side PDF downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <!-- App Background Glow Effects -->
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+
+  <!-- AUTH SCREEN (Shown if not logged in) -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-card glass">
+      <div class="auth-header">
+        <h1 class="logo-text">ResuScore <span>AI</span></h1>
+        <p class="auth-subtitle" id="auth-subtitle">Review, score, and match your resume with artificial intelligence.</p>
+      </div>
+
+      <!-- Error Message Banner -->
+      <div id="auth-error" class="alert error-alert hidden"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" placeholder="name@company.com" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Log In</button>
+        <p class="auth-toggle">Don't have an account? <span id="toggle-to-signup">Sign Up</span></p>
+      </form>
+
+      <!-- Signup Form (Hidden initially) -->
+      <form id="signup-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" placeholder="name@company.com" required>
+        </div>
+        <div class="form-group">
+          <label for="signup-password">Password (min 6 characters)</label>
+          <input type="password" id="signup-password" placeholder="••••••••" required minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+        <p class="auth-toggle">Already have an account? <span id="toggle-to-login">Log In</span></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SCREEN (Shown when logged in) -->
+  <div id="app-screen" class="app-container hidden">
+    <!-- Navigation Bar -->
+    <header class="app-header glass">
+      <div class="logo">
+        <h2>ResuScore <span>AI</span></h2>
+      </div>
+      <nav class="nav-links">
+        <button class="nav-btn active" data-tab="tab-upload">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+          Review Resume
+        </button>
+        <button class="nav-btn" data-tab="tab-jobmatch">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+          Job Matching
+        </button>
+        <button class="nav-btn" id="nav-history-btn" data-tab="tab-history">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          History
+        </button>
+        <button class="nav-btn" data-tab="tab-settings">
+          <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          Settings
+        </button>
+      </nav>
+      <div class="user-profile">
+        <span class="user-email" id="user-display-email">name@company.com</span>
+        <button id="logout-btn" class="btn btn-secondary btn-sm">Log Out</button>
+      </div>
+    </header>
+
+    <!-- Global App Success/Error Toast Message -->
+    <div id="toast-message" class="toast hidden"></div>
+
+    <main class="content-area">
+      <!-- 1. UPLOAD & REVIEW TAB -->
+      <section id="tab-upload" class="tab-pane active">
+        <div class="split-layout">
+          <!-- Left side: Upload Panel -->
+          <div class="card glass upload-card">
+            <h3>Upload Resume</h3>
+            <p class="card-desc">Review your resume spelling, grammar, structure and ATS keywords instantly.</p>
+            
+            <div id="drop-zone" class="drop-zone">
+              <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+              <div class="drop-zone-text">
+                <span class="highlight">Click to upload</span> or drag and drop your file here
+              </div>
+              <span class="file-limits">PDF, DOCX formats (Max 5MB)</span>
+              <input type="file" id="file-input" class="hidden-input" accept=".pdf,.docx">
+            </div>
+
+            <!-- Upload progress bar -->
+            <div id="upload-progress-container" class="progress-container hidden">
+              <div class="progress-bar-wrapper">
+                <div id="upload-progress-bar" class="progress-bar"></div>
+              </div>
+              <div class="progress-status-row">
+                <span id="upload-filename">resume.pdf</span>
+                <span id="upload-percentage">0%</span>
+              </div>
+            </div>
+
+            <!-- Upload Alert Messages -->
+            <div id="upload-error" class="alert error-alert hidden"></div>
+            <div id="upload-success" class="alert success-alert hidden">File uploaded successfully! Parsing and scoring...</div>
+          </div>
+
+          <!-- Right side: Review Results (Shown after upload) -->
+          <div id="review-results-container" class="card glass results-card empty-state">
+            <!-- Empty state message -->
+            <div class="results-placeholder">
+              <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              <h4>No Resume Checked Yet</h4>
+              <p>Upload a resume on the left to analyze score, review formatting, and get detailed improvement tips.</p>
+            </div>
+
+            <!-- Active results presentation -->
+            <div class="results-content hidden">
+              <div class="results-header">
+                <div>
+                  <h3 id="result-filename-title">my_resume.pdf</h3>
+                  <span class="badge" id="ai-mode-badge">AI Heuristic Mode</span>
+                </div>
+                <button id="download-pdf-btn" class="btn btn-secondary">
+                  <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                  Download Report
+                </button>
+              </div>
+
+              <!-- Metrics Grid -->
+              <div class="metrics-grid">
+                <!-- Circular Overall Score -->
+                <div class="metric-box glass-card score-box">
+                  <h5>Overall Score</h5>
+                  <div class="score-circle-container">
+                    <svg class="circular-progress" viewBox="0 0 100 100">
+                      <circle class="bg" cx="50" cy="50" r="42"></circle>
+                      <circle class="fg" cx="50" cy="50" r="42" id="score-ring-fg"></circle>
+                    </svg>
+                    <div class="score-value-container">
+                      <span class="score-val" id="score-value">85</span>
+                      <span class="score-total">/100</span>
+                    </div>
+                  </div>
+                  <span class="score-level-badge" id="score-level">Good</span>
+                </div>
+
+                <!-- Category bars breakdown -->
+                <div class="metric-box glass-card scores-breakdown">
+                  <h5>Category Breakdown</h5>
+                  <div class="bar-group">
+                    <div class="bar-labels">
+                      <span>Grammar & Style</span>
+                      <span id="score-grammar-lbl">90%</span>
+                    </div>
+                    <div class="bar-track"><div id="score-grammar-bar" class="bar-fill blue" style="width: 90%"></div></div>
+                  </div>
+                  <div class="bar-group">
+                    <div class="bar-labels">
+                      <span>Formatting & Layout</span>
+                      <span id="score-formatting-lbl">80%</span>
+                    </div>
+                    <div class="bar-track"><div id="score-formatting-bar" class="bar-fill purple" style="width: 80%"></div></div>
+                  </div>
+                  <div class="bar-group">
+                    <div class="bar-labels">
+                      <span>Structure & Organization</span>
+                      <span id="score-structure-lbl">85%</span>
+                    </div>
+                    <div class="bar-track"><div id="score-structure-bar" class="bar-fill orange" style="width: 85%"></div></div>
+                  </div>
+                  <div class="bar-group">
+                    <div class="bar-labels">
+                      <span>ATS Keyword Density</span>
+                      <span id="score-keywords-lbl">70%</span>
+                    </div>
+                    <div class="bar-track"><div id="score-keywords-bar" class="bar-fill green" style="width: 70%"></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Actionable Suggestions -->
+              <div class="detail-section">
+                <h4>Actionable Improvement Suggestions</h4>
+                <ul class="suggestions-list" id="suggestions-list">
+                  <li>Quantify your accomplishments using percentages, budgets, and numbers.</li>
+                  <li>Include more relevant keywords matching job profiles in your skills catalog.</li>
+                  <li>Avoid using generic resume fillers like "hardworking" or "detail-oriented".</li>
+                </ul>
+              </div>
+
+              <!-- Parsed Section Summaries -->
+              <div class="detail-section grid-two-cols">
+                <div class="parsed-item-card glass-card">
+                  <h5>Extracted Details</h5>
+                  <p><strong>Contact Email:</strong> <span id="parsed-email">john.doe@gmail.com</span></p>
+                  <p><strong>Contact Phone:</strong> <span id="parsed-phone">+1 123-456-7890</span></p>
+                  <p><strong>Work Experience:</strong> <span id="parsed-experience" class="indicator check">Present</span></p>
+                  <p><strong>Education History:</strong> <span id="parsed-education" class="indicator check">Present</span></p>
+                </div>
+                <div class="parsed-item-card glass-card">
+                  <h5>Extracted Skills</h5>
+                  <div class="pills-container" id="extracted-skills-container">
+                    <span class="pill">React</span>
+                    <span class="pill">Node.js</span>
+                    <span class="pill">JavaScript</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. JOB MATCHING TAB -->
+      <section id="tab-jobmatch" class="tab-pane">
+        <div class="split-layout">
+          <!-- Job Match Controls -->
+          <div class="card glass jm-controls-card">
+            <h3>Job Description Matcher</h3>
+            <p class="card-desc">Compare your uploaded resume with a specific job posting to check your compatibility score.</p>
+            
+            <form id="jobmatch-form">
+              <div class="form-group">
+                <label for="jm-resume-select">Select Uploaded Resume</label>
+                <select id="jm-resume-select" required>
+                  <option value="" disabled selected>Choose a resume...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="jm-textarea">Paste Job Description</label>
+                <textarea id="jm-textarea" rows="10" placeholder="Paste the text of the job description here (responsibilities, requirements, qualifications)..." required></textarea>
+              </div>
+              <button type="submit" id="jm-submit-btn" class="btn btn-primary btn-block">Analyze Job Match</button>
+            </form>
+
+            <div id="jm-error" class="alert error-alert hidden"></div>
+          </div>
+
+          <!-- Job Match Results -->
+          <div id="jm-results-container" class="card glass results-card empty-state">
+            <div class="results-placeholder">
+              <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+              <h4>No Comparison Run Yet</h4>
+              <p>Choose an uploaded resume, paste the job description, and hit "Analyze Job Match" to run compatibility scanning.</p>
+            </div>
+
+            <!-- Job Match Active Content -->
+            <div class="jm-results-content hidden">
+              <div class="results-header">
+                <h3>Job Compatibility Score</h3>
+                <span class="badge match-badge" id="jm-fit-level">Excellent Match</span>
+              </div>
+
+              <div class="jm-score-container">
+                <div class="jm-score-circle">
+                  <span id="jm-percentage">82%</span>
+                  <label>Compatibility</label>
+                </div>
+              </div>
+
+              <!-- Keyword Overlap Visualization -->
+              <div class="keyword-overlap-section">
+                <h4>Keyword Analysis</h4>
+                
+                <div class="keyword-columns">
+                  <div class="kw-box positive">
+                    <h5>Matching Keywords (<span id="jm-match-count">5</span>)</h5>
+                    <div class="pills-container" id="jm-matching-pills">
+                      <span class="pill green">JavaScript</span>
+                      <span class="pill green">React</span>
+                    </div>
+                  </div>
+                  <div class="kw-box negative">
+                    <h5>Missing Keywords (<span id="jm-missing-count">3</span>)</h5>
+                    <div class="pills-container" id="jm-missing-pills">
+                      <span class="pill red">TypeScript</span>
+                      <span class="pill red">AWS</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tailored Tips -->
+              <div class="detail-section">
+                <h4>Tips to Optimize Resume for this Job</h4>
+                <ul class="suggestions-list" id="jm-suggestions-list">
+                  <li>Incorporate missing skills: TypeScript and AWS inside your resume.</li>
+                  <li>Explicitly align your title header with the job role.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. HISTORY TAB -->
+      <section id="tab-history" class="tab-pane">
+        <div class="card glass history-card">
+          <div class="history-header">
+            <div>
+              <h3>Resume Review History</h3>
+              <p class="card-desc">Access scores, improvement logs, and matching results of previous checks.</p>
+            </div>
+            <button id="refresh-history-btn" class="btn btn-secondary btn-sm">Refresh List</button>
+          </div>
+
+          <div id="history-error" class="alert error-alert hidden"></div>
+
+          <div id="history-empty" class="results-placeholder">
+            <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h4>No Upload History Found</h4>
+            <p>You haven't reviewed any resumes yet. Head over to the "Review Resume" tab to get started.</p>
+          </div>
+
+          <div id="history-table-container" class="table-container hidden">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Date Analyzed</th>
+                  <th>Resume File</th>
+                  <th>Score</th>
+                  <th>Details Found</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SETTINGS TAB -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="card glass settings-card">
+          <h3>Application Settings</h3>
+          <p class="card-desc">Configure your review engine with your API Keys to toggle advanced model analyses.</p>
+
+          <div class="settings-box glass-card">
+            <h4>Gemini AI Integration</h4>
+            <p>By default, ResuScore AI uses a local pattern-matching heuristic engine that runs instantly. For fully cognitive AI feedback on writing style, layout impact, grammar, and alignment, provide your Google Gemini API Key.</p>
+            
+            <div class="form-group">
+              <label for="settings-api-key">Gemini API Key</label>
+              <input type="password" id="settings-api-key" placeholder="Enter AIzaSy... Key">
+              <span class="input-tip">Your API Key is saved locally in your browser's secure memory and is never shared or stored on our servers.</span>
+            </div>
+
+            <div class="api-key-status-row">
+              <div id="api-status-indicator" class="api-status disabled">
+                <span class="status-dot"></span>
+                <span class="status-lbl">Local Heuristic Mode Active</span>
+              </div>
+              <div class="settings-actions">
+                <button id="clear-api-key-btn" class="btn btn-secondary btn-sm hidden">Clear Key</button>
+                <button id="save-api-key-btn" class="btn btn-primary btn-sm">Save and Enable AI Mode</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-box glass-card">
+            <h4>User Account Info</h4>
+            <p><strong>Current Session Account:</strong> <span id="settings-account-email">name@company.com</span></p>
+            <p><strong>Access Status:</strong> <span class="badge badge-success">Authorized Account Owner</span></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="app-footer">
+    <p>&copy; 2026 ResuScore AI. Built for Job Seekers & screening optimization.</p>
+  </footer>
+
+  <!-- Client Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
